@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Quest Log Was Full
+## Notes: Allows me to add notes pins to map for quests i couldn't accept because log was full.
+## Author: Zix
+## Version: 0.1.0
+## SavedVariables: QuestLogWasFullDB
+
+QuestLogWasFull.lua

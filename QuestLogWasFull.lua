@@ -3,18 +3,36 @@ local addonName, ns = ...
 -- Private namespace state and constants
 ns.pins = {}
 ns.PIN_SIZE = 18
+ns.PIN_FRAME_STRATA = "HIGH"
 ns.PIN_FRAME_LEVEL = 2000
+
+-- Helper to resolve sub-zones/micro-dungeons up to the main Zone mapID
+function ns:GetZoneMapID(mapID)
+    if not mapID then return nil end
+    local mapInfo = C_Map.GetMapInfo(mapID)
+    while mapInfo and mapInfo.mapType and mapInfo.mapType > Enum.UIMapType.Zone do
+        if not mapInfo.parentMapID or mapInfo.parentMapID == 0 then
+            break
+        end
+        mapID = mapInfo.parentMapID
+        mapInfo = C_Map.GetMapInfo(mapID)
+    end
+    return mapID
+end
+
 
 -- Creates or reuses a pooled map pin button
 function ns:GetPinButton(index)
     if not self.pins[index] then
         local btn = CreateFrame("Button", nil, WorldMapFrame:GetCanvas())
         btn:SetSize(self.PIN_SIZE, self.PIN_SIZE)
+        btn:SetFrameStrata(self.PIN_FRAME_STRATA)
         btn:SetFrameLevel(self.PIN_FRAME_LEVEL)
 
-        local tex = btn:CreateTexture(nil, "OVERLAY")
-        tex:SetAllPoints()
-        tex:SetAtlas("QuestNormal") --this sets the icon to !
+        local tex = btn:CreateTexture(nil, "OVERLAY", nil, 7)
+        tex:SetAllPoints(btn)
+        tex:SetAtlas("QuestNormal", false)
+        btn.tex = tex
 
         btn:SetScript("OnEnter", function(pinBtn)
             GameTooltip:SetOwner(pinBtn, "ANCHOR_RIGHT")
@@ -80,6 +98,10 @@ function ns:RefreshPins()
             btn.noteIndex = i
             btn:ClearAllPoints()
             btn:SetPoint("CENTER", canvas, "TOPLEFT", note.x * width, -note.y * height)
+            btn:SetFrameStrata(self.PIN_FRAME_STRATA)
+            btn:SetFrameLevel(self.PIN_FRAME_LEVEL + shownCount)
+            btn.tex:SetAtlas("QuestNormal", false)
+            btn.tex:Show()
             btn:Show()
         end
     end
@@ -93,7 +115,8 @@ function ns:HandleSlashCommand(msg)
         return
     end
 
-    local mapID = C_Map.GetBestMapForUnit("player")
+    local rawMapID = C_Map.GetBestMapForUnit("player")
+    local mapID = self:GetZoneMapID(rawMapID)
     local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
 
     if not pos then
@@ -104,6 +127,7 @@ function ns:HandleSlashCommand(msg)
     local x, y = pos:GetXY()
     self:AddPin(mapID, x, y, text)
 end
+
 
 -- Initialization and event wiring
 function ns:Init()
